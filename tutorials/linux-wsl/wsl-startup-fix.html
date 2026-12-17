@@ -1,0 +1,457 @@
+# Troubleshooting WSL2 Startup and Hanging Issues on Windows 11
+
+## 1. Problem Description
+
+WSL2 suddenly stopped working on Windows 11. Launching Ubuntu through Windows Terminal resulted in a blank terminal with a blinking cursor. No Linux shell prompt appeared, even after waiting for several minutes.
+
+The issue affected multiple installed Linux distributions, including Ubuntu 20.04 and Ubuntu 22.04.
+
+The following commands also became unresponsive:
+
+```powershell
+wsl --shutdown
+wsl -l -v
+wsl --status
+wsl -d Ubuntu-22.04
+```
+
+Attempts to update WSL using the following commands were unsuccessful:
+
+```powershell
+wsl --update
+wsl --update --web-download
+```
+
+### Errors Encountered
+
+| Error | Description |
+|---|---|
+| Error 1603 | Fatal error during WSL installation |
+| Error 1921 | WSL Service could not be stopped |
+| Error 1920 | WSL Service could not be started |
+| 0x80072EFF | Network connection reset during WSL update |
+| E_ABORT | WSL update operation aborted |
+| STOP_PENDING | WSL Service stuck during shutdown |
+
+## 2. System Configuration
+
+The system configuration before troubleshooting was:
+
+| Component | Configuration |
+|---|---|
+| Operating System | Windows 11 Pro for Workstations |
+| Windows Version | 26H2 |
+| OS Build | 26300.10251 |
+| WSL Version | 2.0.7.0 |
+| Linux Kernel | 5.15.133.1-1 |
+| Linux Distribution | Ubuntu 22.04 LTS |
+| Total System RAM | 128 GB (approximately) |
+| Logical Processors | 96 |
+| WSL Memory Limit | 120 GB |
+| WSL Processors | 44 |
+| WSL Swap | 8 GB |
+
+## 3. Troubleshooting Procedure
+
+Run the following Windows commands in PowerShell as Administrator.
+
+### Step 1: Check WSL Version and Installed Distributions
+
+```powershell
+wsl --version
+wsl -l -v
+wsl --status
+```
+
+If these commands become unresponsive, proceed with checking the WSL services.
+
+### Step 2: Check Windows Services
+
+```powershell
+Get-Service WslService, vmcompute, hns
+```
+
+Check the WSL Service status and process ID:
+
+```powershell
+sc.exe queryex WslService
+```
+
+In this case, WslService was stuck in the `STOP_PENDING` state.
+
+If the service remains stuck and cannot be stopped normally, terminate its process using the PID obtained from the previous command.
+
+```powershell
+taskkill /F /PID <PID>
+```
+
+Restart the service:
+
+```powershell
+Start-Service WslService
+```
+
+Check the installed distributions again:
+
+```powershell
+wsl -l -v
+```
+
+**Observation:** Restarting the service temporarily restored WSL commands, but launching Ubuntu caused the service to become unresponsive again.
+
+**Caution:** Forcefully terminating WSL services may interrupt running Linux processes and cause loss of unsaved data. Use this step only when a normal shutdown is unsuccessful.
+
+### Step 3: Verify Windows Features and Virtualization
+
+Check whether the required Windows features are enabled:
+
+```powershell
+Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux
+```
+
+```powershell
+Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform
+```
+
+Check whether the hypervisor is active:
+
+```powershell
+Get-ComputerInfo -Property HyperVisorPresent
+```
+
+```powershell
+bcdedit /enum "{current}"
+```
+
+In this case, both required Windows features were enabled, and the hypervisor was active.
+
+### Step 4: Check WSL Resource Configuration
+
+The existing `.wslconfig` file was temporarily renamed:
+
+```powershell
+Rename-Item "$env:USERPROFILE\.wslconfig" ".wslconfig.old"
+```
+
+A new configuration file was created:
+
+```powershell
+notepad "$env:USERPROFILE\.wslconfig"
+```
+
+The following reduced resource configuration was used for diagnostic purposes:
+
+```ini
+[wsl2]
+memory=32GB
+processors=8
+swap=4GB
+debugConsole=true
+```
+
+Restart Windows if WSL cannot be shut down normally.
+
+Launch Ubuntu:
+
+```powershell
+wsl -d Ubuntu-22.04
+```
+
+The debug console showed that the Linux kernel was booting and the EXT4 filesystem was mounting successfully. However, the interactive Linux terminal remained unresponsive.
+
+**Observation:** Reducing RAM and CPU allocation did not resolve the issue.
+
+### Step 5: Check Windows Component Store Integrity
+
+Run the following commands:
+
+```powershell
+DISM /Online /Cleanup-Image /CheckHealth
+```
+
+```powershell
+DISM /Online /Cleanup-Image /ScanHealth
+```
+
+The following message was reported:
+
+```text
+The component store is repairable.
+```
+
+This indicated corruption in the Windows Component Store that could be repaired.
+
+### Step 6: Repair Windows System Components
+
+Run:
+
+```powershell
+DISM /Online /Cleanup-Image /RestoreHealth
+```
+
+After successful completion, run:
+
+```powershell
+sfc /scannow
+```
+
+The following results were obtained:
+
+```text
+The restore operation completed successfully.
+```
+
+```text
+Windows Resource Protection did not find any integrity violations.
+```
+
+Restart Windows and test WSL again.
+
+**Observation:** Windows repair was successful, but the WSL startup issue persisted.
+
+## 4. Solution: Manually Update WSL
+
+Since the standard WSL update commands failed, the latest available WSL installer was downloaded directly from the official Microsoft WSL GitHub repository.
+
+Official repository:
+
+https://github.com/microsoft/WSL
+
+Official releases:
+
+https://github.com/microsoft/WSL/releases/latest
+
+### Step 7: Download the Latest WSL MSI Installer
+
+The latest x64 MSI installer can be downloaded using PowerShell:
+
+```powershell
+$release = Invoke-RestMethod "https://api.github.com/repos/microsoft/WSL/releases/latest"
+
+$asset = $release.assets | Where-Object {
+    $_.name -like "*x64.msi"
+} | Select-Object -First 1
+
+$asset | Select-Object name, browser_download_url
+
+Invoke-WebRequest -Uri $asset.browser_download_url `
+    -OutFile "$env:USERPROFILE\Downloads\$($asset.name)"
+```
+
+In this case, the downloaded installer was:
+
+```text
+wsl.3.0.5.0.x64.msi
+```
+
+### Step 8: Verify the Installer Digital Signature
+
+```powershell
+Get-AuthenticodeSignature "$env:USERPROFILE\Downloads\$($asset.name)" |
+    Select-Object Status, StatusMessage
+```
+
+Expected output:
+
+```text
+Status : Valid
+```
+
+Do not proceed if the digital signature is invalid.
+
+### Step 9: Restart Windows Before Installation
+
+Restart Windows to ensure that no previously stuck WSL processes remain active.
+
+Do not launch Ubuntu immediately after restarting.
+
+Check the running WSL-related processes:
+
+```powershell
+Get-Process -Name "wsl*","vmmem*" -ErrorAction SilentlyContinue
+```
+
+### Step 10: Install WSL Manually
+
+Run the downloaded MSI installer with detailed installation logging:
+
+```powershell
+msiexec.exe /i "$env:USERPROFILE\Downloads\wsl.3.0.5.0.x64.msi" /L*v "$env:USERPROFILE\Downloads\WSL_Install.log"
+```
+
+Wait until the installation is completed.
+
+Replace the MSI filename with the actual downloaded filename if a different WSL version is being installed.
+
+### Step 11: Verify the Updated WSL Version
+
+```powershell
+wsl --version
+```
+
+The following versions were obtained after installation:
+
+```text
+WSL version: 3.0.5.0
+Kernel version: 6.18.58.1-1
+WSLg version: 1.0.79
+```
+
+Check the installed distributions:
+
+```powershell
+wsl -l -v
+```
+
+All previously installed Linux distributions were still available.
+
+### Step 12: Test Linux Command Execution
+
+Before launching the interactive terminal, execute a simple Linux command:
+
+```powershell
+wsl -d Ubuntu-22.04 --exec /bin/echo WSL_WORKING
+```
+
+Expected output:
+
+```text
+WSL_WORKING
+```
+
+Launch Ubuntu:
+
+```powershell
+wsl -d Ubuntu-22.04
+```
+
+The Ubuntu terminal successfully opened:
+
+```text
+Welcome to Ubuntu 22.04.5 LTS
+```
+
+## 5. Verify Existing Data and Software
+
+After successfully launching Ubuntu, verify the existing files, storage, and installed software.
+
+Run the following commands inside Ubuntu:
+
+```bash
+cd ~
+ls -lah
+df -h
+free -h
+nproc
+```
+
+Verify GAMIT/GLOBK and GMT:
+
+```bash
+which globk
+which sh_gamit
+gmt --version
+```
+
+Verify Conda environments:
+
+```bash
+conda env list
+```
+
+The existing GAMIT/GLOBK directories, GMT installation, Anaconda installation, Conda environments, user configurations, and mounted Windows drives were found to be accessible.
+
+## 6. Restore the Required RAM and CPU Configuration
+
+Exit Ubuntu:
+
+```bash
+exit
+```
+
+Run the following commands in Windows PowerShell:
+
+```powershell
+wsl --shutdown
+notepad "$env:USERPROFILE\.wslconfig"
+```
+
+Update the configuration according to the available system resources.
+
+The final configuration used on this workstation was:
+
+```ini
+[wsl2]
+memory=120GB
+processors=40
+swap=8GB
+debugConsole=false
+```
+
+Launch Ubuntu again:
+
+```powershell
+wsl -d Ubuntu-22.04
+```
+
+Verify the configuration inside Ubuntu:
+
+```bash
+free -h
+nproc
+```
+
+Output:
+
+```text
+Memory: 117 GiB
+Swap:   8 GiB
+CPUs:   40
+```
+
+WSL successfully started with the increased resource allocation.
+
+**Note:** The RAM and CPU values are specific to this workstation. Adjust these values according to your system configuration and leave sufficient resources for Windows.
+
+## 7. Results
+
+| Component | Before Troubleshooting | After Troubleshooting |
+|---|---|---|
+| WSL Version | 2.0.7.0 | 3.0.5.0 |
+| Linux Kernel | 5.15.133.1 | 6.18.58.1 |
+| WSLg | 1.0.59 | 1.0.79 |
+| WSL Service | Unresponsive | Working |
+| Windows Component Store | Repairable corruption | Repaired |
+| Ubuntu Terminal | Hanging | Working |
+| Linux Command Execution | Unresponsive | Working |
+| Installed Distributions | 6 | 6 |
+| Existing Data and Configurations | Inaccessible through WSL | Accessible |
+
+## 8. Possible Cause and Conclusion
+
+The issue appeared to be associated with the Windows-side WSL infrastructure rather than an individual Linux distribution.
+
+Windows Component Store corruption and an outdated WSL installation were identified during troubleshooting. A compatibility issue between the older WSL version and recently updated Windows components was suspected. However, the exact root cause was not conclusively established.
+
+Restarting the WSL Service, reducing RAM and CPU allocation, and repairing Windows components alone did not resolve the startup issue.
+
+The issue was successfully resolved after manually upgrading WSL and its Linux kernel using the official Microsoft WSL MSI installer.
+
+No Linux distribution was unregistered, reset, or reinstalled during the troubleshooting process. Existing software directories, user configurations, and data remained accessible after the repair, although complete software functionality and data integrity were not independently verified.
+
+## 9. Important Precautions
+
+- Do not unregister or reset a Linux distribution as an initial troubleshooting step.
+- Back up important Linux data before performing major repairs whenever possible.
+- Download WSL installers only from official Microsoft sources.
+- Verify the digital signature before installing an MSI package.
+- Avoid forcefully terminating WSL services unless normal shutdown fails.
+- Verify existing data and installed software after repairing WSL.
+
+## References
+
+- Microsoft WSL Repository: https://github.com/microsoft/WSL
+- WSL Releases: https://github.com/microsoft/WSL/releases
+- WSL Troubleshooting: https://learn.microsoft.com/en-us/windows/wsl/troubleshooting
+- WSL Configuration: https://learn.microsoft.com/en-us/windows/wsl/wsl-config
+- WSL Basic Commands: https://learn.microsoft.com/en-us/windows/wsl/basic-commands
