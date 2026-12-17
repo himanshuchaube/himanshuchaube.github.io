@@ -1,1 +1,250 @@
-<html><body><h1>tutorials.html</h1></body></html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Tutorials | Geophysics Adda</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f4f7fa;
+    color: #263746;
+}
+
+header {
+    background: #15334d;
+    color: white;
+    padding: 35px 20px;
+    text-align: center;
+}
+
+header h1 {
+    margin: 0 0 12px;
+    letter-spacing: 2px;
+}
+
+nav {
+    background: #10283d;
+    padding: 15px;
+    text-align: center;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    display: inline-block;
+    margin: 5px 12px;
+}
+
+nav a:hover {
+    color: #90d5ff;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+    padding: 30px 20px;
+}
+
+.category-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.category {
+    background: white;
+    border: 1px solid #dce4eb;
+    border-radius: 10px;
+    padding: 25px;
+    text-decoration: none;
+    color: inherit;
+    transition: 0.2s;
+    box-shadow: 0 2px 5px #00000008;
+}
+
+a.category:hover {
+    transform: translateY(-4px);
+    border-color: #4285a8;
+    box-shadow: 0 5px 15px #00000015;
+}
+
+.category h3 {
+    color: #15334d;
+    margin: 12px 0;
+}
+
+.category p {
+    color: #64748b;
+    line-height: 1.6;
+}
+
+.icon {
+    font-size: 32px;
+}
+
+.latest {
+    margin-top: 40px;
+}
+
+.article {
+    background: white;
+    border-left: 4px solid #4285a8;
+    border-radius: 8px;
+    padding: 25px;
+    margin-bottom: 20px;
+}
+
+.article a {
+    color: #176b9b;
+    text-decoration: none;
+}
+
+.meta {
+    color: #64748b;
+    font-size: 13px;
+}
+
+footer {
+    background: #15334d;
+    color: white;
+    padding: 20px;
+    text-align: center;
+    margin-top: 30px;
+}
+
+@media (max-width: 600px) {
+    .category-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>GEOPHYSICS ADDA</h1>
+    <p>Technical Tutorials &amp; Learning Resources</p>
+</header>
+
+<nav>
+    <a href="index.html">Home</a>
+    <a href="index.html#research">Research</a>
+    <a href="index.html#publications">Publications</a>
+    <a href="tutorials.html">Tutorials</a>
+    <a href="index.html#contact">Contact</a>
+</nav>
+
+<main class="container">
+
+<h2>Explore by Category</h2>
+
+<div class="category-grid">
+
+    <a class="category" href="#linux-wsl">
+        <div class="icon">💻</div>
+        <h3>Linux, Ubuntu &amp; WSL</h3>
+        <p>Installation, configuration, troubleshooting
+        and solutions to common errors.</p>
+    </a>
+
+    <div class="category">
+        <div class="icon">🛰️</div>
+        <h3>GNSS &amp; GAMIT/GLOBK</h3>
+        <p>GNSS data processing, crustal deformation
+        and velocity estimation.</p>
+    </div>
+
+    <div class="category">
+        <div class="icon">🌐</div>
+        <h3>InSAR – ISCE2 &amp; MintPy</h3>
+        <p>Interferometric processing, time-series
+        analysis and surface deformation.</p>
+    </div>
+
+    <div class="category">
+        <div class="icon">🗺️</div>
+        <h3>GMT &amp; QGIS</h3>
+        <p>Scientific mapping, spatial analysis
+        and data visualization.</p>
+    </div>
+
+    <div class="category">
+        <div class="icon">🐍</div>
+        <h3>Python &amp; Conda</h3>
+        <p>Scientific programming, environment
+        management and data analysis.</p>
+    </div>
+
+    <div class="category">
+        <div class="icon">📈</div>
+        <h3>Seismology</h3>
+        <p>Seisan, ObsPy, VELEST, earthquake
+        analysis and velocity modelling.</p>
+    </div>
+
+    <div class="category">
+        <div class="icon">📚</div>
+        <h3>Geophysics Study Material</h3>
+        <p>Study notes, fundamental concepts,
+        reference books and learning resources.</p>
+    </div>
+
+    <div class="category">
+        <div class="icon">🏔️</div>
+        <h3>Field Work Stories</h3>
+        <p>Field surveys, instrument installations,
+        research experiences and photographs.</p>
+    </div>
+
+</div>
+
+<section class="latest" id="linux-wsl">
+
+<h2>Latest Tutorials</h2>
+
+<article class="article">
+
+    <div class="meta">
+        Linux &amp; WSL | 17 December 2026
+    </div>
+
+    <h3>
+        <a href="tutorials/linux-wsl/wsl-startup-fix.html">
+            Fixing WSL2 Startup and Hanging Issues
+            on Windows 11
+        </a>
+    </h3>
+
+    <p>
+        A step-by-step guide to resolving WSL2 startup
+        hangs, blank terminals, WSL service failures
+        and MSI installation errors without reinstalling
+        Linux distributions.
+    </p>
+
+    <a href="tutorials/linux-wsl/wsl-startup-fix.html">
+        Read Full Tutorial &rarr;
+    </a>
+
+</article>
+
+</section>
+
+</main>
+
+<footer>
+    &copy; 2026 Himanshu Chaube | Geophysics Adda
+</footer>
+
+</body>
+</html>
